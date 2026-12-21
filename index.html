@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مهمة إنقاذ الكوكب</title>
+  <style>
+    :root { --ink:#173b3a; --green:#16866c; --pale:#e5f7eb; --line:#c1e6d0; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; background:linear-gradient(145deg,#123b50,#1b786c); font-family:Tahoma,Arial,sans-serif; color:var(--ink); }
+    .app { width:min(680px,100%); overflow:hidden; border:5px solid #b9efce; border-radius:28px; background:#f4fff7; box-shadow:0 18px 55px #062b2b99; }
+    header { padding:24px 14px; text-align:center; color:#fff; background:linear-gradient(135deg,#167b68,#51b78a); }
+    .icon { font-size:43px; }
+    h1 { margin:7px 0; font-size:clamp(25px,6vw,36px); }
+    header p { margin:5px 0; }
+    .by { max-width:420px; margin:13px auto 0; padding:7px; border:1px solid #ffffff55; border-radius:14px; background:#ffffff24; font-size:14px; line-height:1.9; }
+    main { padding:18px; }
+    .stats { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:15px; }
+    .tag { padding:9px 13px; border-radius:20px; background:#d9f5e4; font-weight:bold; }
+    .card { padding:21px; border:2px solid #c9ead7; border-radius:22px; background:#fff; text-align:center; }
+    h2 { margin:5px 0 14px; }
+    .scene { min-height:68px; margin:7px; font-size:55px; }
+    .question { margin:12px 0 18px; font-size:19px; line-height:1.8; }
+    .answers { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    button { border:0; border-radius:14px; padding:14px; font:inherit; font-weight:bold; cursor:pointer; }
+    button:focus-visible { outline:4px solid #ffd166; outline-offset:3px; }
+    .choice { border:2px solid var(--line); background:var(--pale); color:#174c3c; }
+    .choice:hover { background:#c9f0d8; }
+    .choice.correct { background:#bcebd0; }
+    .choice.wrong { background:#f6caca; }
+    .primary { background:var(--green); color:#fff; box-shadow:0 5px 0 #0d5c4c; }
+    .primary:hover { filter:brightness(1.08); }
+    button:disabled { cursor:default; opacity:.78; }
+    .feedback { min-height:32px; margin:14px 0; font-weight:bold; }
+    .hidden { display:none; }
+    .progress { height:8px; margin-bottom:15px; overflow:hidden; border-radius:10px; background:#dceee4; }
+    .progress span { display:block; height:100%; border-radius:10px; background:#16866c; transition:width .25s ease; }
+    .note { margin:14px 0 0; text-align:center; color:#66847b; font-size:13px; }
+    @media (max-width:460px) { .answers { grid-template-columns:1fr; } .card { padding:16px; } .question { font-size:18px; } }
+    @media (prefers-reduced-motion:reduce) { .progress span { transition:none; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="icon" aria-hidden="true">🌍 🌱 ♻️</div>
+      <h1>مهمة إنقاذ الكوكب</h1>
+      <p>اختاري التصرف الصحيح واجمعي نقاط حماية البيئة!</p>
+      <div class="by">إعداد الطالبة: فاطمه شوعان الريثي<br>الصف: ثاني/5</div>
+    </header>
+    <main>
+      <div class="stats">
+        <div class="tag">🌟 النقاط: <span id="score">0</span></div>
+        <div class="tag">🚩 المهمة: <span id="num">1</span> / <span id="total">6</span></div>
+      </div>
+      <div class="progress" aria-label="نسبة تقدم اللعبة"><span id="bar" style="width:0"></span></div>
+
+      <section class="card" id="intro">
+        <div class="scene" aria-hidden="true">🌳</div>
+        <h2>الكوكب يحتاج مساعدتك!</h2>
+        <p class="question">أمامك 6 مواقف بيئية. اختاري الحل الأفضل في كل موقف لتحافظي على الطبيعة.</p>
+        <button class="primary" id="start" type="button">ابدئي المهمة ▶</button>
+      </section>
+
+      <section class="card hidden" id="play">
+        <div class="scene" id="scene" aria-hidden="true">🌲</div>
+        <h2 id="title">المهمة الأولى</h2>
+        <p class="question" id="q"></p>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <button class="primary hidden" id="next" type="button">المهمة التالية ←</button>
+      </section>
+
+      <section class="card hidden" id="end">
+        <div class="scene" aria-hidden="true">🏅🌎</div>
+        <h2>أنقذتِ الكوكب!</h2>
+        <p class="question" id="result"></p>
+        <button class="primary" id="again" type="button">إعادة اللعب ↻</button>
+      </section>
+      <p class="note">لعبة توعوية تفاعلية عن حماية البيئة والاستدامة</p>
+    </main>
+  </div>
+
+  <script>
+    const missions = [
+      ["🌲", "وجدتِ ورقة مرمية في الحديقة، ماذا تفعلين؟", ["أتركها مكانها", "أضعها في سلة النفايات", "أرمي المزيد"], 1],
+      ["💧", "لاحظتِ صنبور ماء مفتوحاً دون استخدام، ما التصرف الصحيح؟", ["أغلقه", "أتركه مفتوحاً", "أزيد تدفق الماء"], 0],
+      ["♻️", "لديك علبة قابلة لإعادة التدوير، ماذا تفعلين؟", ["أرميها في الشارع", "أحرقها", "أضعها في حاوية التدوير المناسبة"], 2],
+      ["💡", "خرجتِ من غرفة، ماذا تفعلين بالمصباح؟", ["أتركه مضاءً", "أطفئه", "أشغل كل المصابيح"], 1],
+      ["🌳", "كيف نساعد الأشجار على الاستمرار؟", ["نقطّع أغصانها", "نرمي النفايات حولها", "نعتني بها ولا نؤذيها"], 2],
+      ["🛍️", "ما الخيار الأفضل لتقليل الأكياس البلاستيكية؟", ["استخدام حقيبة قابلة لإعادة الاستخدام", "أخذ أكياس أكثر", "رمي الأكياس في البحر"], 0]
+    ];
+
+    let index = 0;
+    let score = 0;
+    let locked = false;
+
+    const byId = (id) => document.getElementById(id);
+
+    function startGame() {
+      index = 0;
+      score = 0;
+      byId("score").textContent = "0";
+      byId("intro").classList.add("hidden");
+      byId("end").classList.add("hidden");
+      byId("play").classList.remove("hidden");
+      showMission();
+    }
+
+    function showMission() {
+      locked = false;
+      const mission = missions[index];
+      byId("num").textContent = index + 1;
+      byId("bar").style.width = `${(index / missions.length) * 100}%`;
+      byId("scene").textContent = mission[0];
+      byId("title").textContent = `المهمة ${index + 1}`;
+      byId("q").textContent = mission[1];
+      byId("feedback").textContent = "";
+      byId("feedback").removeAttribute("style");
+      byId("next").classList.add("hidden");
+      byId("answers").replaceChildren();
+
+      mission[2].forEach((answer, answerIndex) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice";
+        button.textContent = answer;
+        button.addEventListener("click", () => answerMission(answerIndex));
+        byId("answers").appendChild(button);
+      });
+    }
+
+    function answerMission(answerIndex) {
+      if (locked) return;
+      locked = true;
+      const mission = missions[index];
+      const choices = [...byId("answers").children];
+
+      choices.forEach((button, buttonIndex) => {
+        button.disabled = true;
+        if (buttonIndex === mission[3]) button.classList.add("correct");
+        if (buttonIndex === answerIndex && answerIndex !== mission[3]) button.classList.add("wrong");
+      });
+
+      if (answerIndex === mission[3]) {
+        score += 10;
+        byId("feedback").textContent = "إجابة صحيحة! +10 نقاط ⭐";
+        byId("feedback").style.color = "#16804c";
+      } else {
+        byId("feedback").textContent = `الإجابة الصحيحة: ${mission[2][mission[3]]}`;
+        byId("feedback").style.color = "#a34d57";
+      }
+
+      byId("score").textContent = score;
+      byId("bar").style.width = `${((index + 1) / missions.length) * 100}%`;
+      byId("next").textContent = index === missions.length - 1 ? "عرض النتيجة 🏆" : "المهمة التالية ←";
+      byId("next").classList.remove("hidden");
+      byId("next").focus();
+    }
+
+    function nextMission() {
+      if (!locked) return;
+      if (index < missions.length - 1) {
+        index += 1;
+        showMission();
+      } else {
+        byId("play").classList.add("hidden");
+        byId("end").classList.remove("hidden");
+        byId("result").textContent = `أحسنتِ! حصلتِ على ${score} من ${missions.length * 10} نقطة! ${score >= 50 ? "أداء رائع، حامية كوكب متميزة!" : "أحسنتِ المحاولة، أعيدي اللعب لتحققي نتيجة أعلى!"}`;
+      }
+    }
+
+    byId("total").textContent = missions.length;
+    byId("start").addEventListener("click", startGame);
+    byId("next").addEventListener("click", nextMission);
+    byId("again").addEventListener("click", startGame);
+  </script>
+</body>
+</html>
